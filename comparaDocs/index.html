@@ -1,1 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<!-- Política de seguridad: el navegador bloquea cualquier conexión a otros dominios. Los documentos no pueden salir de este equipo. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Comparador de documentos legales · La Ofrenda</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%9A%96%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div style="display:flex;align-items:center;gap:18px">
+      <!-- Logo oficial: se carga desde img/LogoLaOfrenda_Blanco.png si existe -->
+      <div class="logo-slot" id="logoSlot"></div>
+      <div>
+        <h1>Comparador de documentos legales</h1>
+        <div class="sub">Word (.doc, .docx) y PDF, con lectura de texto en imágenes</div>
+      </div>
+    </div>
+    <div class="lock" title="No hay ninguna conexión que envíe los documentos fuera de este navegador">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      Los archivos no salen de este equipo
+    </div>
+  </div>
+</header>
 
+<main>
+  <section class="inputs" aria-label="Archivos a comparar">
+    <div class="pair">
+      <label class="drop" id="dropA">
+        <span class="letter" aria-hidden="true">A</span>
+        <input type="file" id="fileA" accept=".doc,.docx,.pdf,.rtf,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        <div class="empty">
+          <p class="role">Documento de referencia</p>
+          <p class="hint">La versión aprobada o firmada. Arrástrela aquí o haga clic para elegirla.</p>
+          <div class="fmt">PDF, DOCX, DOC o RTF</div>
+        </div>
+        <div class="file">
+          <p class="role">Documento de referencia</p>
+          <div class="name" id="nameA"></div>
+          <div class="meta" id="metaA"></div>
+          <div class="change">Cambiar archivo</div>
+        </div>
+      </label>
+      <button class="swap" id="swap" type="button" title="Intercambiar documentos" aria-label="Intercambiar documentos A y B">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>
+      </button>
+      <label class="drop" id="dropB">
+        <span class="letter" aria-hidden="true">B</span>
+        <input type="file" id="fileB" accept=".doc,.docx,.pdf,.rtf,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        <div class="empty">
+          <p class="role">Documento a revisar</p>
+          <p class="hint">La versión que recibió y quiere verificar. Arrástrela aquí o haga clic para elegirla.</p>
+          <div class="fmt">PDF, DOCX, DOC o RTF</div>
+        </div>
+        <div class="file">
+          <p class="role">Documento a revisar</p>
+          <div class="name" id="nameB"></div>
+          <div class="meta" id="metaB"></div>
+          <div class="change">Cambiar archivo</div>
+        </div>
+      </label>
+    </div>
+
+    <details class="opts">
+      <summary><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Opciones de comparación <small>(los valores por defecto sirven para la mayoría de contratos)</small></summary>
+      <div class="opt-grid">
+        <label class="opt"><input type="checkbox" id="oOcr" checked><div><b>Leer texto dentro de imágenes (OCR)</b><span>Páginas escaneadas, sellos o cláusulas pegadas como imagen.</span></div></label>
+        <label class="opt"><input type="checkbox" id="oForce"><div><b>Leer todas las páginas del PDF con OCR</b><span>Úselo si el texto del PDF sale ilegible o con símbolos extraños. Es más lento.</span></div></label>
+        <label class="opt"><input type="checkbox" id="oNum" checked><div><b>Ignorar numeración automática y viñetas</b><span>Word guarda los números de lista aparte del texto; en el PDF sí aparecen.</span></div></label>
+        <label class="opt"><input type="checkbox" id="oHdr" checked><div><b>Ignorar encabezados, pies y números de página del PDF</b><span>Elimina líneas que se repiten arriba o abajo en cada página.</span></div></label>
+        <label class="opt"><input type="checkbox" id="oHyph" checked><div><b>Unir palabras cortadas con guion al final de línea</b><span>“contra-” + “tante” se compara como “contratante”.</span></div></label>
+        <label class="opt"><input type="checkbox" id="oCase"><div><b>Ignorar mayúsculas y minúsculas</b><span>Desactivado: “Arrendatario” y “arrendatario” cuentan como cambio.</span></div></label>
+        <label class="opt"><input type="checkbox" id="oPunct"><div><b>Ignorar signos de puntuación</b><span>Desactivado: una coma agregada o eliminada cuenta como cambio.</span></div></label>
+        <label class="opt"><div style="width:18px"></div><div><b>Confianza mínima del OCR: <span id="confVal" style="display:inline;color:var(--texto);font-size:inherit">60</span>%</b><span>Las palabras leídas con menos confianza se descartan (evita “ruido” de firmas y logos).</span><input type="range" id="oConf" min="30" max="90" step="5" value="60" aria-label="Confianza mínima del OCR"></div></label>
+      </div>
+    </details>
+
+    <div class="actions">
+      <button class="btn-primary" id="run" disabled>Comparar documentos</button>
+      <button class="btn" id="cancel" hidden>Detener</button>
+      <span class="note" id="runNote">Elija los dos documentos para empezar.</span>
+    </div>
+  </section>
+
+  <section class="progress" id="progress" aria-live="polite">
+    <div class="pstatus" id="pstatus">Preparando…</div>
+    <div class="bar"><i id="pbar"></i></div>
+    <ul class="steps" id="steps"></ul>
+  </section>
+
+  <section class="results" id="results" aria-label="Resultado de la comparación">
+    <div class="verdict" id="verdict"></div>
+    <div id="warnings"></div>
+
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Tipo de vista">
+        <button type="button" data-view="uni" aria-pressed="true">Vista con marcas</button>
+        <button type="button" data-view="sbs" aria-pressed="false">Lado a lado</button>
+        <button type="button" data-view="ext" aria-pressed="false">Texto extraído</button>
+      </div>
+      <span class="sep"></span>
+      <button class="btn" id="dlReport" type="button">Descargar informe (HTML)</button>
+      <button class="btn" id="print" type="button">Imprimir o guardar PDF</button>
+    </div>
+
+    <div class="work">
+      <aside class="list" aria-label="Lista de cambios">
+        <div class="list-head">
+          <div class="row">
+            <h3 id="listTitle">Cambios</h3>
+            <div class="nav">
+              <button class="btn" id="prevC" type="button" title="Cambio anterior (tecla K)" aria-label="Cambio anterior">↑</button>
+              <button class="btn" id="nextC" type="button" title="Cambio siguiente (tecla J)" aria-label="Cambio siguiente">↓</button>
+            </div>
+          </div>
+          <div class="filters" role="group" aria-label="Filtros">
+            <button class="chip" type="button" data-f="num" aria-pressed="false">Solo cifras y fechas</button>
+            <button class="chip" type="button" data-f="noocr" aria-pressed="false">Ocultar los de OCR</button>
+            <button class="chip" type="button" data-f="nopunct" aria-pressed="false">Ocultar puntuación</button>
+          </div>
+        </div>
+        <div class="cards" id="cards"></div>
+      </aside>
+      <div class="view" id="view"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="box">
+    <b>Privacidad.</b> Los documentos se leen y comparan dentro de este navegador. La herramienta no tiene servidor, no envía el contenido a ningún servicio y no lo guarda: al cerrar o recargar la página todo se borra. El reconocimiento de texto en imágenes (OCR, motor Tesseract con modelo en español) también corre en este equipo.<br>
+    <b>Alcance.</b> Se compara el texto, no el formato (negrillas, tamaños o márgenes). En archivos .doc antiguos la posición de las imágenes es aproximada. Los encabezados y pies de página de Word no se comparan. Revise siempre los cambios señalados contra el documento original antes de firmar.
+  </div>
+</footer>
+
+<script src="vendor/pdfjs/pdf.min.js"></script>
+<script src="vendor/mammoth.browser.min.js"></script>
+<script src="vendor/cfb.min.js"></script>
+<script src="vendor/diff_match_patch.js"></script>
+<script src="vendor/tesseract/tesseract.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
