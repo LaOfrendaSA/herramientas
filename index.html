@@ -378,6 +378,57 @@
 
   [hidden] { display: none !important; }
 
+  /* Contacto y asesoría */
+  .contacto {
+    border-top: 1px solid var(--lo-borde);
+    background: var(--lo-superficie);
+    padding: 44px 0 48px;
+  }
+  .contacto h2 {
+    margin: 0 0 6px;
+    font-family: var(--fuente-titulos);
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--lo-azul-formal);
+  }
+  .contacto-intro {
+    margin: 0 0 24px;
+    max-width: 62ch;
+    color: var(--lo-texto-sub);
+  }
+  .contacto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+  .contacto-tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+    background: var(--lo-blanco);
+    border: 1px solid var(--lo-borde);
+    border-radius: var(--radio);
+  }
+  .contacto-tarjeta.destacada { border: 2px solid var(--lo-magenta); }
+  .contacto-tarjeta h3 {
+    margin: 0;
+    font-family: var(--fuente-titulos);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--lo-azul-formal);
+  }
+  .contacto-tarjeta p { margin: 0 0 12px; color: var(--lo-texto-sub); }
+  .contacto-tarjeta .boton { margin-top: auto; }
+  .contacto-tarjeta svg { flex-shrink: 0; }
+  .contacto-tarjeta .numero {
+    font-family: var(--fuente-titulos);
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--lo-azul-formal);
+    letter-spacing: 0.5px;
+  }
+
   /* Pie */
   .pie {
     border-top: 1px solid var(--lo-borde);
@@ -469,6 +520,34 @@
     <ul class="catalogo" id="catalogo" hidden></ul>
   </section>
 </main>
+
+<section class="contacto" aria-labelledby="contacto-titulo">
+  <div class="contenedor">
+    <h2 id="contacto-titulo">Protección para vivir tranquilo</h2>
+    <p class="contacto-intro">Además de estas herramientas, en La Ofrenda te acompañamos a ti y a tu familia. Escríbenos y te atendemos por WhatsApp.</p>
+    <div class="contacto-grid">
+      <article class="contacto-tarjeta destacada">
+        <h3>Asesoría comercial</h3>
+        <p>Conoce los planes de Previsión Familiar y elige el que mejor se ajusta a tu familia.</p>
+        <a class="boton" href="https://wa.me/573234847080?text=Hola%2C%20vengo%20de%20Herramientas%20La%20Ofrenda%20y%20quiero%20conocer%20los%20planes%20de%20Previsi%C3%B3n%20Familiar." target="_blank" rel="noopener noreferrer"
+           data-umami-event="contacto" data-umami-event-canal="asesoria-comercial"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Hablar con un asesor<span class="solo-lector"> (se abre WhatsApp en una pestaña nueva)</span></a>
+      </article>
+      <article class="contacto-tarjeta">
+        <h3>Servicio al cliente</h3>
+        <p>¿Ya eres afiliado? Resolvemos tus dudas sobre pagos, beneficios y servicios.</p>
+        <a class="boton boton-secundario" href="https://wa.me/573008908091?text=Hola%2C%20vengo%20de%20Herramientas%20La%20Ofrenda%20y%20necesito%20ayuda%20de%20servicio%20al%20cliente." target="_blank" rel="noopener noreferrer"
+           data-umami-event="contacto" data-umami-event-canal="servicio-cliente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Escribir por WhatsApp<span class="solo-lector"> (se abre WhatsApp en una pestaña nueva)</span></a>
+      </article>
+      <article class="contacto-tarjeta">
+        <h3>Reporte de fallecimientos</h3>
+        <p>Personas o mascotas. Línea gratuita en Colombia:</p>
+        <p class="numero">01 8000 180 828</p>
+        <a class="boton boton-secundario" href="tel:018000180828"
+           data-umami-event="contacto" data-umami-event-canal="reporte-fallecimiento"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg>Llamar ahora</a>
+      </article>
+    </div>
+  </div>
+</section>
 
 <footer class="pie">
   <div class="contenedor">
