@@ -37,7 +37,7 @@
 Conversor de PDF | Documentos | Convierte archivos a PDF y documentos PDF a otros formatos. | https://laofrendasa.github.io/herramientas/toPdf
 Compresor PDF | Documentos | Reduce el tamaño de un PDF en diferentes tipos de compresión, cuida Firma Digital. | https://laofrendasa.github.io/pdfLite
 Comparador de Documentos | Documentos | Compara entre dos archivos para validar cambios. | https://laofrendasa.github.io/herramientas/comparaDocs
-Generador de Sorteos | tres60 Agency | A partir de un listado realiza el sorteo o sorteos periódicos. | https://laofrendasa.github.io/sorteos
+Generador de Sorteos | tres60 Agency | A partir de un listado realiza el sorteo o sorteos periódicos. | https://laofrendasa.github.io/herramientas/sorteos
 Bingo Interactivo | tres60 Agency | Sorteo de bingo con tarjetas únicas: cada número corresponde a una tarjeta. | https://laofrendasa.github.io/herramientas/bingo
 Generador de Códigos QR | Documentos | Crea códigos QR a partir de un enlace o un texto. | https://laofrendasa.github.io/herramientas/generador-qr
 Depurador BD Teléfonos | Comercial | Depura listados de Excel con números de prospectos. | https://laofrendasa.github.io/herramientas/depurabd_tel
