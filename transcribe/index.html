@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transcriptor de reuniones</title>
+<meta name="claude:search" content="Herramienta web para grabar el audio del sistema y del micrófono durante una reunión virtual o presencial, transcribirlo localmente en el navegador con Whisper y separar hablantes. Entrega la transcripción con marcas de tiempo en Markdown o texto plano, lista para generar un acta. Similar a un grabador de reuniones tipo notetaker.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--az:#001E77;--azd:#1B396B;--mg:#FF008F;--tx:#14203d;--sub:#4f5a73;--ln:#dfe4ef;--soft:#F0F4FA;--ok:#1e8449;--err:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--tx);font:16px/1.55 'Nunito Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Nunito,'Nunito Sans',sans-serif;color:var(--az);margin:0;line-height:1.1}
+button,select,input,textarea{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--mg);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:3px solid var(--mg);background:#fff}
+.hd{max-width:1000px;margin:0 auto;padding:18px 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.hd h1{font-size:clamp(26px,4vw,36px)}
+.hd p{margin:4px 0 0;color:var(--sub)}
+.tag{font-size:13px;color:var(--sub);text-align:right}
+.tag b{display:block;color:var(--az);font-size:15px}
+</style>
+<header><div class="hd">
+  <div><h1>Transcriptor de reuniones</h1><p>Graba Meet, Teams o Zoom, transcribe en este equipo y separa quién habló. Sin tokens ni nube.</p></div>
+  <div class="tag"><b>Gerencia TIC</b>La Ofrenda · Uso interno</div>
+</div></header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:20px}
+section{border:1px solid var(--ln);border-radius:8px;padding:20px;margin-bottom:18px;background:#fff}
+section h2{font-size:21px;margin-bottom:12px;display:flex;gap:10px;align-items:center}
+.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--az);color:#fff;font-size:15px;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:10px 0}
+label{display:block;font-size:14px;color:var(--sub);font-weight:600}
+input[type=text],select,textarea{width:100%;border:1px solid #c5cde0;border-radius:6px;padding:10px 12px;background:#fff;color:var(--tx)}
+.f{flex:1 1 220px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.modes label{border:1px solid var(--ln);border-radius:8px;padding:12px 14px;cursor:pointer;color:var(--tx);font-weight:400}
+.modes label:has(input:checked){border-color:var(--mg);background:rgba(255,0,143,.05)}
+.modes b{display:block;color:var(--az)}
+.modes input{accent-color:var(--mg);margin-right:6px}
+.btn{min-height:44px;border:0;border-radius:6px;padding:10px 20px;font-weight:700;cursor:pointer;background:var(--mg);color:#fff;letter-spacing:.5px}
+.btn.sec{background:#fff;color:var(--az);border:2px solid var(--az)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.rec{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:14px;padding:14px;background:var(--soft);border-radius:8px}
+.clock{font:800 34px/1 Nunito,sans-serif;color:var(--az);font-variant-numeric:tabular-nums}
+.dot{width:12px;height:12px;border-radius:50%;background:#b8c0d4;display:inline-block;margin-right:6px}
+.on .dot{background:var(--mg);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+.meters{flex:1 1 220px;display:grid;gap:6px}
+.m{font-size:13px;color:var(--sub)}
+.bar{height:8px;background:#dde3ef;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--azd);transition:width .08s}
+.hint{font-size:14px;color:var(--sub);margin:8px 0 0}
+.note{font-size:14px;padding:10px 14px;border-radius:6px;margin-top:10px;background:var(--soft);color:var(--tx)}
+.note.err{background:rgba(192,57,43,.08);color:var(--err);font-weight:600}
+.note.ok{background:rgba(30,132,73,.08);color:var(--ok);font-weight:600}
+</style>
+<main>
+<section id="s1">
+  <h2><span class="n">1</span>Captura</h2>
+  <div class="modes">
+    <label><input type="radio" name="mode" value="virtual" checked><b>Reunión virtual</b>Audio del sistema o pestaña + tu micrófono</label>
+    <label><input type="radio" name="mode" value="mic"><b>Presencial</b>Solo micrófono de la sala</label>
+    <label><input type="radio" name="mode" value="file"><b>Archivo</b>Subir un audio o video ya grabado</label>
+  </div>
+  <div class="row">
+    <div class="f"><label for="title">Nombre de la reunión</label><input type="text" id="title" placeholder="Comité TIC semanal"></div>
+    <div class="f"><label for="me">Tu nombre (para tu micrófono)</label><input type="text" id="me" value="Andrés Vega"></div>
+  </div>
+  <div id="recBox">
+    <div class="row">
+      <button class="btn" id="bStart">Iniciar grabación</button>
+      <button class="btn sec" id="bStop" disabled>Detener</button>
+      <label style="font-weight:400;color:var(--tx)"><input type="checkbox" id="selfOnly" checked style="accent-color:var(--mg)"> En mi micrófono solo hablo yo</label>
+    </div>
+    <div class="rec" id="recPanel">
+      <div><span class="dot"></span><span class="clock" id="clock">00:00:00</span></div>
+      <div class="meters">
+        <div class="m">Sistema / reunión</div><div class="bar"><i id="mSys"></i></div>
+        <div class="m">Micrófono</div><div class="bar"><i id="mMic"></i></div>
+      </div>
+    </div>
+    <p class="hint" id="howto">Al iniciar, Chrome te pide qué compartir. Elige la <b>pestaña</b> de Meet o Teams web y activa «Compartir audio de la pestaña», o <b>Pantalla completa</b> con «Compartir audio del sistema» para apps de escritorio como Zoom o Teams. Usa audífonos para que tu micrófono no capte a los demás.</p>
+  </div>
+  <div id="fileBox" hidden>
+    <div class="row"><div class="f"><label for="file">Audio o video (mp3, m4a, wav, webm, mp4)</label><input type="file" id="file" accept="audio/*,video/*"></div></div>
+  </div>
+  <div id="capMsg"></div>
+</section>
+
+<style>
+.prog{height:12px;background:#dde3ef;border-radius:6px;overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--mg);transition:width .2s}
+#stat{font-size:15px;margin-top:8px;color:var(--tx)}
+input[type=range]{width:100%;accent-color:var(--mg)}
+</style>
+<section id="s2">
+  <h2><span class="n">2</span>Transcripción y hablantes</h2>
+  <div class="row">
+    <div class="f"><label for="model">Modelo</label>
+      <select id="model">
+        <option value="auto">Automático según tu equipo</option>
+        <option value="onnx-community/whisper-base">Rápido (base, ~80 MB)</option>
+        <option value="onnx-community/whisper-small">Equilibrado (small, ~250 MB)</option>
+        <option value="onnx-community/whisper-large-v3-turbo">Máxima precisión (large-v3-turbo, ~1 GB, requiere GPU)</option>
+      </select></div>
+    <div class="f"><label for="k">Número de hablantes</label>
+      <select id="k"><option value="0">Detectar automáticamente</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>10</option></select></div>
+  </div>
+  <div class="row">
+    <div class="f"><label for="thr">Sensibilidad de separación: <span id="thrV">0.80</span></label>
+      <input type="range" id="thr" min="0.6" max="0.95" step="0.01" value="0.80">
+      <p class="hint" style="margin:0">Más alto separa más hablantes. Si mezcla personas distintas, súbelo; si divide a una persona en varias, bájalo.</p></div>
+  </div>
+  <div class="row">
+    <button class="btn" id="bRun" disabled>Transcribir</button>
+    <button class="btn sec" id="bRe" disabled>Reagrupar hablantes</button>
+  </div>
+  <p class="hint" id="hw">Detectando hardware…</p>
+  <div class="prog"><i id="pg"></i></div>
+  <div id="stat">Graba o sube un audio para empezar.</div>
+</section>
+
+<style>
+.spk{display:grid;grid-template-columns:auto minmax(0,220px) minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--ln)}
+.spk:first-child{border-top:0}
+.play{width:44px;height:44px;border-radius:50%;border:2px solid var(--az);background:#fff;color:var(--az);cursor:pointer;font-size:16px}
+.spk small{display:block;color:var(--sub);font-size:13px}
+.snip{font-size:14px;color:var(--sub);font-style:italic;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media(max-width:600px){.spk{grid-template-columns:auto minmax(0,1fr)}.snip{grid-column:1/-1}}
+</style>
+<section id="s3">
+  <h2><span class="n">3</span>Identifica a cada hablante</h2>
+  <p class="hint" style="margin-top:0">Escucha la muestra y escribe el nombre. Si dos hablantes son la misma persona, dales el mismo nombre y se unen en la transcripción.</p>
+  <div id="spks"><p class="hint">Aparecerán después de transcribir.</p></div>
+</section>
+
+<style>
+textarea{min-height:360px;font:14px/1.6 ui-monospace,Consolas,monospace;resize:vertical}
+.fmt{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.fmt label{font-weight:400;color:var(--tx)}
+.fmt input{accent-color:var(--mg)}
+</style>
+<section id="s4">
+  <h2><span class="n">4</span>Resultado</h2>
+  <div class="fmt">
+    <label><input type="radio" name="fmt" value="md" checked> Markdown (.md)</label>
+    <label><input type="radio" name="fmt" value="txt"> Texto (.txt)</label>
+    <label><input type="checkbox" id="pr" checked> Incluir instrucción para el acta</label>
+  </div>
+  <div class="row"><textarea id="out" spellcheck="false" placeholder="Aquí quedará la transcripción con hablantes y marcas de tiempo."></textarea></div>
+  <div class="row">
+    <button class="btn" id="bDl" disabled>Descargar archivo</button>
+    <button class="btn sec" id="bCp" disabled>Copiar</button>
+    <button class="btn sec" id="bAu" disabled>Descargar audio</button>
+  </div>
+  <p class="hint">Puedes corregir el texto aquí antes de descargarlo. Si cambias nombres o formato después, la vista se regenera.</p>
+</section>
+
+<style>
+footer{max-width:1000px;margin:0 auto 32px;padding:14px 20px;font-size:14px;color:var(--sub);border-top:1px solid var(--ln)}
+footer b{color:var(--az)}
+</style>
+<footer>
+  <b>Privacidad.</b> El audio y la transcripción se procesan en este navegador y no salen del equipo. La primera vez se descargan los modelos desde Hugging Face y quedan en caché. Antes de grabar, informa a los participantes: la grabación contiene datos personales (Ley 1581 de 2012 y normas del país de cada asistente). Si luego envías el texto a una IA en la nube, ese paso sí transfiere datos.
+</footer>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={rec:[],blobs:{},tracks:null,segs:[],names:{},dev:'wasm',f16:false,worker:null,loaded:'',busy:false,t0:0,timer:0,streams:[],srcName:''};
+
+const WCODE=`
+import {pipeline,AutoProcessor,AutoModel,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
+env.allowLocalModels=false;
+let asr=null,proc=null,spk=null;
+const prog=x=>self.postMessage({cmd:'progress',x});
+async function canCache(){try{await caches.open('tr-test');return true}catch(e){return false}}
+async function loadAsr(model,dev){
+  if(dev==='webgpu'){
+    try{return await pipeline('automatic-speech-recognition',model,{device:'webgpu',dtype:{encoder_model:model.includes('turbo')?'fp16':'fp32',decoder_model_merged:'q4'},progress_callback:prog})}
+    catch(e){self.postMessage({cmd:'progress',x:{status:'note',text:'GPU no disponible para este modelo; se usa CPU.'}})}
+  }
+  return await pipeline('automatic-speech-recognition',model,{device:'wasm',dtype:'q8',progress_callback:prog});
+}
+self.onmessage=async e=>{
+  const {id,cmd,p}=e.data;
+  try{
+    let r=null;
+    if(cmd==='load'){
+      env.useBrowserCache=await canCache();
+      asr=await loadAsr(p.model,p.dev);
+      if(!spk){
+        proc=await AutoProcessor.from_pretrained('Xenova/wavlm-base-plus-sv',{progress_callback:prog});
+        try{spk=await AutoModel.from_pretrained('Xenova/wavlm-base-plus-sv',{dtype:'q8',progress_callback:prog})}
+        catch(x){spk=await AutoModel.from_pretrained('Xenova/wavlm-base-plus-sv',{dtype:'fp32',progress_callback:prog})}
+      }
+      r={cache:env.useBrowserCache};
+    }else if(cmd==='asr'){
+      r=await asr(p.audio,{language:p.lang,task:'transcribe',return_timestamps:true,chunk_length_s:30,stride_length_s:5});
+    }else if(cmd==='emb'){
+      const inp=await proc(p.audio);
+      const out=await spk(inp);
+      r=Array.from(out.embeddings.data);
+    }
+    self.postMessage({id,r});
+  }catch(err){self.postMessage({id,err:String(err&&err.message||err)})}
+};`;
+
+let wid=0;const pend=new Map();const files={};
+function W(){
+  if(S.worker)return S.worker;
+  const w=new Worker(URL.createObjectURL(new Blob([WCODE],{type:'text/javascript'})),{type:'module'});
+  w.onmessage=e=>{const d=e.data;
+    if(d.cmd==='progress'){onProg(d.x);return}
+    const p=pend.get(d.id);if(!p)return;pend.delete(d.id);
+    d.err?p.rej(new Error(d.err)):p.res(d.r)};
+  w.onerror=e=>{const m='No se pudo iniciar el motor de transcripción ('+(e.message||'revisa la conexión a internet la primera vez')+').';
+    for(const p of pend.values())p.rej(new Error(m));pend.clear();S.worker=null};
+  return S.worker=w;
+}
+function call(cmd,p,tr){return new Promise((res,rej)=>{const id=++wid;pend.set(id,{res,rej});W().postMessage({id,cmd,p},tr||[])})}
+function onProg(x){
+  if(x.status==='note'){stat(x.text);return}
+  if(x.status==='progress'&&x.file){files[x.file]={l:x.loaded||0,t:x.total||0};
+    let l=0,t=0;for(const k in files){l+=files[k].l;t+=files[k].t}
+    stat('Descargando modelos (solo la primera vez): '+(l/1048576).toFixed(0)+' de '+(t/1048576).toFixed(0)+' MB');
+    bar(t?l/t:0)}
+}
+
+const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return [h,m,x].map(v=>String(v).padStart(2,'0')).join(':')};
+function stat(t,cls){const el=$('stat');el.textContent=t;el.className=cls?'note '+cls:''}
+function bar(f){$('pg').style.width=Math.round(Math.min(1,Math.max(0,f))*100)+'%'}
+function capMsg(t,cls){$('capMsg').innerHTML='';if(!t)return;const d=document.createElement('div');d.className='note '+(cls||'');d.textContent=t;$('capMsg').append(d)}
+const mode=()=>document.querySelector('input[name=mode]:checked').value;
+
+async function detect(){
+  try{const a=navigator.gpu&&await navigator.gpu.requestAdapter();
+    if(a){S.dev='webgpu';S.f16=a.features.has('shader-f16')}}catch(e){}
+  $('hw').textContent=S.dev==='webgpu'
+    ?'GPU detectada (WebGPU'+(S.f16?', fp16':'')+'). Transcripción acelerada.'
+    :'Sin WebGPU: se usará la CPU. Funciona, pero una reunión de 1 hora puede tardar bastante; usa Chrome o Edge actualizados para aprovechar la GPU.';
+}
+function pickModel(){
+  const v=$('model').value;
+  if(v!=='auto')return v;
+  if(S.dev==='webgpu'&&S.f16)return 'onnx-community/whisper-large-v3-turbo';
+  return 'onnx-community/whisper-small';
+}
+
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{
+  const m=mode();$('recBox').hidden=m==='file';$('fileBox').hidden=m!=='file';
+  $('howto').hidden=m!=='virtual';$('selfOnly').parentElement.hidden=m!=='virtual';
+}));
+
+function meter(stream,el){
+  const ac=S.ac||(S.ac=new AudioContext());
+  const an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(stream).connect(an);
+  const buf=new Float32Array(an.fftSize);
+  const tick=()=>{if(!S.rec.length){el.style.width='0%';return}
+    an.getFloatTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++)m=Math.max(m,Math.abs(buf[i]));
+    el.style.width=Math.min(100,m*160)+'%';requestAnimationFrame(tick)};
+  tick();
+}
+function mkRec(stream,key){
+  const mt=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const r=new MediaRecorder(stream,mt?{mimeType:mt}:{});const ch=[];
+  r.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  r.done=new Promise(res=>{r.onstop=()=>{S.blobs[key]=new Blob(ch,{type:r.mimeType||'audio/webm'});res()}});
+  r.start(1000);return r;
+}
+async function start(){
+  capMsg('');S.blobs={};S.tracks=null;S.srcName='';
+  const m=mode();
+  try{
+    if(m==='virtual'){
+      const d=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude'});
+      const at=d.getAudioTracks();
+      if(!at.length){d.getTracks().forEach(t=>t.stop());throw new Error('No se compartió audio. Vuelve a iniciar y marca «Compartir audio de la pestaña» o «Compartir audio del sistema».')}
+      S.streams.push(d);at[0].addEventListener('ended',stop);
+      const sys=new MediaStream(at);S.rec.push(mkRec(sys,'sys'));meter(sys,$('mSys'));
+    }
+    const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    S.streams.push(mic);S.rec.push(mkRec(mic,'mic'));meter(mic,$('mMic'));
+  }catch(e){
+    S.rec.forEach(r=>r.state!=='inactive'&&r.stop());S.rec=[];S.streams.forEach(s=>s.getTracks().forEach(t=>t.stop()));S.streams=[];
+    capMsg(e.name==='NotAllowedError'?'Permiso denegado. Si no viste el aviso, el navegador lo bloqueó: revisa los permisos del sitio (icono junto a la dirección) o abre la herramienta desde https.':e.message,'err');return;
+  }
+  if(S.ac&&S.ac.state==='suspended')S.ac.resume();
+  S.t0=Date.now();$('recPanel').classList.add('on');
+  S.timer=setInterval(()=>{$('clock').textContent=fmt((Date.now()-S.t0)/1000)},500);
+  $('bStart').disabled=true;$('bStop').disabled=false;$('bRun').disabled=true;
+}
+async function stop(){
+  if(!S.rec.length)return;
+  const rs=S.rec;S.rec=[];
+  rs.forEach(r=>r.state!=='inactive'&&r.stop());await Promise.all(rs.map(r=>r.done));
+  S.streams.forEach(s=>s.getTracks().forEach(t=>t.stop()));S.streams=[];
+  clearInterval(S.timer);$('recPanel').classList.remove('on');
+  $('bStart').disabled=false;$('bStop').disabled=true;$('bRun').disabled=false;$('bAu').disabled=false;
+  capMsg('Grabación lista ('+$('clock').textContent+'). Pulsa «Transcribir».','ok');
+}
+$('bStart').onclick=start;$('bStop').onclick=stop;
+$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;S.blobs={all:f};S.tracks=null;S.srcName=f.name;$('bRun').disabled=false;$('bAu').disabled=true;capMsg('Archivo cargado: '+f.name,'ok')};
+
+function mono(b){if(b.numberOfChannels===1)return b.getChannelData(0).slice();
+  const n=b.length,o=new Float32Array(n),c=b.numberOfChannels;
+  for(let k=0;k<c;k++){const d=b.getChannelData(k);for(let i=0;i<n;i++)o[i]+=d[i]/c}return o}
+async function decode(blob){const ac=new AudioContext({sampleRate:16000});
+  try{return mono(await ac.decodeAudioData(await blob.arrayBuffer()))}finally{ac.close()}}
+
+function vad(x){
+  const F=320,n=Math.floor(x.length/F);if(!n)return[];
+  const db=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let j=i*F;j<(i+1)*F;j++)s+=x[j]*x[j];db[i]=10*Math.log10(s/F+1e-10)}
+  const so=Array.from(db).sort((a,b)=>a-b);const thr=Math.max(so[Math.floor(n*.15)]+10,-60);
+  const R=[];let st=-1;
+  for(let i=0;i<n;i++){if(db[i]>thr){if(st<0)st=i}else if(st>=0){R.push([st,i]);st=-1}}
+  if(st>=0)R.push([st,n]);
+  const sec=f=>f*F/16000,dur=x.length/16000,M=[];
+  for(const r of R){if(r[1]-r[0]<10)continue;
+    const s=Math.max(0,sec(r[0])-.3),e=Math.min(dur,sec(r[1])+.3),l=M[M.length-1];
+    if(l&&s-l.e<.7)l.e=e;else M.push({s,e})}
+  return M.filter(r=>r.e-r.s>=.4);
+}
+const BAD=/(amara\.org|subt[ií]tulos (realizados|por)|gracias por ver|suscr[ií]bete|transcripci[oó]n (realizada|por))/i;
+function clean(t){t=(t||'').replace(/\s+/g,' ').trim();if(!t||BAD.test(t)||/^[\W_]+$/.test(t))return '';return t}
+
+async function run(){
+  if(S.busy)return;S.busy=true;$('bRun').disabled=true;$('bRe').disabled=true;bar(0);
+  try{
+    if(!S.tracks){stat('Preparando audio…');S.tracks={};
+      for(const k in S.blobs)S.tracks[k]=await decode(S.blobs[k]);
+      if(mode()==='mic'&&S.tracks.mic){S.tracks={all:S.tracks.mic}}
+    }
+    const model=pickModel();
+    if(S.loaded!==model){stat('Cargando modelos…');await call('load',{model,dev:S.dev});S.loaded=model}
+    const plan=[];let total=0;
+    for(const k in S.tracks){const R=vad(S.tracks[k]);R.forEach(r=>{plan.push({k,r});total+=r.e-r.s})}
+    if(!plan.length)throw new Error('No se detectó voz en la grabación. Revisa que el audio se haya capturado.');
+    plan.sort((a,b)=>a.r.s-b.r.s);
+    const selfOnly=$('selfOnly').checked;const segs=[];let done=0;const t0=Date.now();
+    for(const {k,r} of plan){
+      const x=S.tracks[k],a=Math.floor(r.s*16000),b=Math.floor(r.e*16000);
+      const out=await call('asr',{audio:x.slice(a,b),lang:'spanish'});
+      const ch=out.chunks&&out.chunks.length?out.chunks:[{timestamp:[0,null],text:out.text}];
+      for(const c of ch){
+        const text=clean(c.text);if(!text)continue;
+        const ts=c.timestamp||[0,null];
+        const s=r.s+(ts[0]||0),e=Math.min(r.e,r.s+(ts[1]==null?r.e-r.s:ts[1]));
+        const g={k,start:s,end:Math.max(e,s+.1),text,emb:null,fixed:k==='mic'&&selfOnly};
+        if(!g.fixed&&g.end-g.start>=1){
+          const mid=(g.start+g.end)/2,h=Math.min(4,(g.end-g.start)/2);
+          const v=await call('emb',{audio:x.slice(Math.floor((mid-h)*16000),Math.floor((mid+h)*16000))});
+          g.emb=nrm(v);
+        }
+        segs.push(g);
+      }
+      done+=r.e-r.s;bar(done/total);
+      const el=(Date.now()-t0)/1000,eta=el/done*(total-done);
+      stat('Transcribiendo… '+Math.round(done/total*100)+'% · faltan ~'+fmt(eta));
+    }
+    S.segs=segs.sort((a,b)=>a.start-b.start);
+    cluster();
+    stat('Listo: '+S.segs.length+' intervenciones transcritas con '+model.split('/')[1]+'.','ok');bar(1);
+    $('bRe').disabled=false;
+  }catch(e){stat(e.message||String(e),'err')}
+  finally{S.busy=false;$('bRun').disabled=!Object.keys(S.blobs).length}
+}
+$('bRun').onclick=run;
+
+function nrm(v){let s=0;for(const a of v)s+=a*a;s=Math.sqrt(s)||1;return v.map(a=>a/s)}
+function dot(a,b){let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s}
+function cluster(){
+  const thr=+$('thr').value,K=+$('k').value;
+  const C=[];const cen=c=>nrm(Array.from(c.sum));
+  const merge=(i,j)=>{const a=C[i],b=C[j];for(let q=0;q<a.sum.length;q++)a.sum[q]+=b.sum[q];a.dur+=b.dur;a.m.push(...b.m);a.c=cen(a);C.splice(j,1)};
+  for(const g of S.segs){g.spk=null;if(g.fixed||!g.emb)continue;
+    const w=g.end-g.start;let best=-2,bi=-1;
+    for(let i=0;i<C.length;i++){const d=dot(g.emb,C[i].c);if(d>best){best=d;bi=i}}
+    if(best>=thr){const c=C[bi];for(let q=0;q<c.sum.length;q++)c.sum[q]+=g.emb[q]*w;c.dur+=w;c.m.push(g);c.c=cen(c)}
+    else{const sum=new Float64Array(g.emb.length);for(let q=0;q<sum.length;q++)sum[q]=g.emb[q]*w;C.push({sum,c:g.emb,dur:w,m:[g]})}
+  }
+  while(C.length>1){let best=-2,bi=0,bj=1;
+    for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const d=dot(C[i].c,C[j].c);if(d>best){best=d;bi=i;bj=j}}
+    if(K?C.length>K:best>=thr)merge(bi,bj);else break}
+  if(!K)for(let i=C.length-1;i>=0&&C.length>1;i--){if(C[i].dur>=4)continue;
+    let best=-2,bj=-1;for(let j=0;j<C.length;j++){if(j===i)continue;const d=dot(C[i].c,C[j].c);if(d>best){best=d;bj=j}}
+    merge(bj,i)}
+  C.sort((a,b)=>Math.min(...a.m.map(g=>g.start))-Math.min(...b.m.map(g=>g.start)));
+  C.forEach((c,i)=>c.m.forEach(g=>g.spk='h'+(i+1)));
+  S.segs.forEach((g,i)=>{if(g.fixed){g.spk='yo';return}
+    if(g.spk)return;
+    for(let j=i-1;j>=0;j--)if(S.segs[j].k===g.k&&S.segs[j].spk){g.spk=S.segs[j].spk;return}
+    for(let j=i+1;j<S.segs.length;j++)if(S.segs[j].k===g.k&&S.segs[j].spk&&!S.segs[j].fixed){g.spk=S.segs[j].spk;return}
+    g.spk=C.length?'h1':'h1'});
+  S.names={yo:$('me').value.trim()||'Yo'};
+  let n=0;for(const g of S.segs)if(!(g.spk in S.names))S.names[g.spk]='Hablante '+(++n);
+  renderSpk();renderOut();
+}
+$('bRe').onclick=()=>{if(S.segs.length)cluster()};
+$('thr').oninput=()=>{$('thrV').textContent=(+$('thr').value).toFixed(2)};
+
+function wav(f){const n=f.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,f[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}
+  return new Blob([b],{type:'audio/wav'})}
+let player=null;
+function playSpk(key){
+  const segs=S.segs.filter(g=>g.spk===key);if(!segs.length)return;
+  const g=segs.reduce((a,b)=>b.end-b.start>a.end-a.start?b:a);
+  const x=S.tracks[g.k];const a=Math.floor(g.start*16000),b=Math.floor(Math.min(g.end,g.start+8)*16000);
+  if(player){player.pause();URL.revokeObjectURL(player.src)}
+  player=new Audio(URL.createObjectURL(wav(x.subarray(a,b))));player.play().catch(()=>{});
+}
+function renderSpk(){
+  const box=$('spks');box.innerHTML='';
+  const keys=[...new Set(S.segs.map(g=>g.spk))];
+  for(const k of keys){
+    const segs=S.segs.filter(g=>g.spk===k),dur=segs.reduce((a,g)=>a+g.end-g.start,0);
+    const longest=segs.reduce((a,b)=>b.text.length>a.text.length?b:a);
+    const row=document.createElement('div');row.className='spk';
+    const p=document.createElement('button');p.className='play';p.textContent='▶';p.setAttribute('aria-label','Escuchar muestra');p.onclick=()=>playSpk(k);
+    const nm=document.createElement('div');const inp=document.createElement('input');inp.type='text';inp.value=S.names[k];inp.id='n_'+k;
+    inp.oninput=()=>{S.names[k]=inp.value.trim()||k;renderOut()};
+    const sm=document.createElement('small');sm.textContent=segs.length+' intervenciones · '+fmt(dur);
+    nm.append(inp,sm);
+    const sn=document.createElement('div');sn.className='snip';sn.textContent='«'+longest.text.slice(0,160)+'»';
+    row.append(p,nm,sn);box.append(row);
+  }
+}
+
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function build(f){
+  const name=k=>S.names[k]||k,blocks=[];
+  for(const g of S.segs){const l=blocks[blocks.length-1];
+    if(l&&name(l.spk)===name(g.spk)&&g.start-l.end<5){l.text+=' '+g.text;l.end=Math.max(l.end,g.end)}
+    else blocks.push({spk:g.spk,start:g.start,end:g.end,text:g.text})}
+  const title=$('title').value.trim()||'Reunión',ppl=[...new Set(S.segs.map(g=>name(g.spk)))];
+  const dur=S.segs.length?fmt(Math.max(...S.segs.map(g=>g.end))):'00:00:00';
+  const ins='Con base en la transcripción siguiente, elabora el acta de la reunión con: objetivo, asistentes, temas tratados, decisiones tomadas, compromisos (responsable y fecha) y pendientes. Distingue lo decidido de lo que solo se discutió y no agregues información que no esté en la transcripción. Los nombres de hablantes y algunos términos pueden tener errores de reconocimiento automático.';
+  const L=[];
+  if(f==='md'){
+    if($('pr').checked)L.push('> **Instrucción para la IA:** '+ins,'');
+    L.push('# Transcripción: '+title,'','- Fecha: '+today(),'- Duración: '+dur,'- Participantes: '+ppl.join(', '),'- Fuente: transcripción automática local (Whisper)'+(S.srcName?' de '+S.srcName:''),'','## Transcripción','');
+    for(const b of blocks)L.push('**['+fmt(b.start)+'] '+name(b.spk)+':** '+b.text,'');
+  }else{
+    if($('pr').checked)L.push('INSTRUCCIÓN PARA LA IA: '+ins,'');
+    L.push('TRANSCRIPCIÓN: '+title,'Fecha: '+today(),'Duración: '+dur,'Participantes: '+ppl.join(', '),'');
+    for(const b of blocks)L.push('['+fmt(b.start)+'] '+name(b.spk)+': '+b.text,'');
+  }
+  return L.join('\n');
+}
+const ofmt=()=>document.querySelector('input[name=fmt]:checked').value;
+function renderOut(){if(!S.segs.length)return;$('out').value=build(ofmt());$('bDl').disabled=false;$('bCp').disabled=false}
+document.querySelectorAll('input[name=fmt]').forEach(r=>r.onchange=renderOut);$('pr').onchange=renderOut;$('title').oninput=renderOut;
+$('me').oninput=()=>{if(S.names.yo!==undefined){S.names.yo=$('me').value.trim()||'Yo';const i=$('n_yo');if(i)i.value=S.names.yo;renderOut()}};
+
+function fname(ext){return ((($('title').value.trim()||'Reunion').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_'))||'Reunion')+'_'+today()+'.'+ext}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('bDl').onclick=()=>{const f=ofmt();dl(new Blob([$('out').value],{type:f==='md'?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'}),fname(f))};
+$('bCp').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('bCp').textContent='Copiado'}catch(e){$('out').select();$('bCp').textContent='Selecciona y copia'}setTimeout(()=>$('bCp').textContent='Copiar',2000)};
+$('bAu').onclick=()=>{for(const k in S.blobs){if(k==='all')continue;dl(S.blobs[k],fname(k==='sys'?'reunion.webm':'microfono.webm'))}};
+function caps(){
+  const mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),sec=window.isSecureContext;
+  const md=navigator.mediaDevices,hasDisp=!!(md&&md.getDisplayMedia)&&!mob&&sec,hasMic=!!(md&&md.getUserMedia)&&sec;
+  if(!sec){setTimeout(()=>capMsg('Abierto así el navegador bloquea el micrófono y la captura sin pedir permiso. Abre la herramienta desde su dirección https (portal de Herramientas) o descárgala y ábrela en Chrome o Edge de computador. Mientras tanto puedes subir un archivo de audio.','err'),0)}
+  const v=document.querySelector('input[name=mode][value=virtual]'),m=document.querySelector('input[name=mode][value=mic]');
+  if(!hasDisp){v.disabled=true;v.parentElement.style.opacity=.5;
+    v.parentElement.append(Object.assign(document.createElement('small'),{textContent:' No disponible aquí: requiere Chrome o Edge en computador.',style:'display:block;color:#4f5a73'}))}
+  if(!hasMic){m.disabled=true;m.parentElement.style.opacity=.5}
+  if(!hasDisp){const t=hasMic?m:document.querySelector('input[name=mode][value=file]');t.checked=true;t.dispatchEvent(new Event('change'))}
+  if(!hasDisp&&sec)capMsg(hasMic
+    ?'Este navegador no permite capturar el audio de otras apps. Para reuniones virtuales abre la herramienta en Chrome o Edge de computador. Aquí puedes grabar con el micrófono o subir un archivo.'
+    :'Este visor no da acceso al micrófono (por ejemplo, la vista previa de WhatsApp). Ábrelo en un navegador o sube un archivo de audio.');
+}
+caps();
+window.addEventListener('beforeunload',e=>{if(S.rec.length||S.busy){e.preventDefault();e.returnValue=''}});
+detect();
+}
+</script>
+</body>
+</html>
